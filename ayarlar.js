@@ -1,6 +1,6 @@
 // Sitedeki bütün yazılar burada. Değiştirip kaydetmen yeterli.
 export default {
-  soru: ['yeni yılda da', 'hep benimle', 'olur musun?'], // tam üç satır, kısa tut
+  soru: ['yeni yılını', 'benimle', 'geçirir misin?'], // tam üç satır, kısa tut
   evet: 'evet',
   hayir: 'hayır',
   // "hayır" her basışta sıradakini söyler ve film başa sarar

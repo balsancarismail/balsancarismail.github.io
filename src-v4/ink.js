@@ -1,4 +1,4 @@
-import S from '../ayarlar.js';
+import S from '../ayarlar.js?v=4';
 import { clamp, smooth, K, mix } from './util.js';
 const FONT = 'Instrument, Georgia, serif', ASK = S.soru;
 export const NOTE = S.not;

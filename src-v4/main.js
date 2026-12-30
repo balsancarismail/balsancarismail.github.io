@@ -10,7 +10,7 @@ import { makeProps, GIFT } from './props.js';
 import { makeHeroes, makeFlake, HERO } from './hero.js';
 import { bakeCrystals } from './crystal.js';
 import { makeInk, NOTE } from './ink.js';
-import S from '../ayarlar.js';
+import S from '../ayarlar.js?v=4';
 
 const $ = id => document.getElementById(id), stage = $('stage'), ring = $('ring'), hit = $('hit'), yes = $('yes'), no = $('no'), ctrl = $('ctrl');
 // Duraklar: kar tanesi → kapalı hediye → soru → son

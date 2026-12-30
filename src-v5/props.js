@@ -94,7 +94,7 @@ export function makeProps(scene, U, env) {
   return { gift, update(T) {
     const g = smooth(9.3, 10.2, T); gift.visible = g > 0; gift.position.y = (1 - g) * 3.2 + Math.abs(Math.sin(clamp((T - 10.1) / .5) * Math.PI)) * .07; gift.scale.setScalar(.6 + .4 * g);
     const w = T > 13.2 && T < 13.7 ? Math.sin((T - 13.2) * 45) * .02 : 0, o = smooth(13.6, 14.7, T);
-    lid.position.lerpVectors(from, to, o); hv += ((U.hover.value && o < .01 ? 1 : 0) - hv) * Math.min(1, U.dt.value * 7); lid.position.y += Math.sin(o * Math.PI) * 1.25 + w + hv * (.045 + .008 * Math.sin(U.time.value * 9)); gift.rotation.z = hv * Math.sin(U.time.value * 7) * .006; lid.rotation.set(o * .1 + Math.sin(o * Math.PI) * -1.2, o * .55, Math.sin(o * Math.PI) * -.7 - .05 * o);
+    lid.position.lerpVectors(from, to, o); const nd = o < .01 ? U.nudge.value : 0; hv += ((o < .01 ? Math.max(U.hover.value, nd) : 0) - hv) * Math.min(1, U.dt.value * 7); lid.position.y += Math.sin(o * Math.PI) * 1.25 + w + hv * (.045 + .008 * Math.sin(U.time.value * 9)); gift.position.y += nd * .085; gift.rotation.z = hv * Math.sin(U.time.value * 7) * .006 + nd * Math.sin(U.time.value * 22) * .022; lid.rotation.set(o * .1 + Math.sin(o * Math.PI) * -1.2, o * .55, Math.sin(o * Math.PI) * -.7 - .05 * o);
     const pre = smooth(11, 12.6, T) * (1 - o); seam.visible = seamGlow.visible = pre > .01; seam.material.opacity = pre * (.75 + .25 * Math.sin(U.time.value * 2.4)); seamGlow.material.uniforms.uA.value = pre * (.45 + .15 * Math.sin(U.time.value * 2.4) + hv * .7);
     U.glow.value = o * (1 + 1.2 * (smooth(37, 37.8, T) - smooth(40.5, 42, T)));
     beam.material.uniforms.uA.value = o * (1 - .5 * smooth(16, 19, T)) * (1 - smooth(20.5, 22, T)) ; beam.visible = beam.material.uniforms.uA.value > .01;

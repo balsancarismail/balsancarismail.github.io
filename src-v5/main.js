@@ -10,7 +10,7 @@ import { makeProps, GIFT } from './props.js';
 import { makeHeroes, makeFlake, HERO } from './hero.js';
 import { bakeCrystals } from './crystal.js';
 import { makeInk, NOTE } from './ink.js';
-import S from '../ayarlar.js?v=4';
+import S from '../ayarlar.js?v=5';
 
 const $ = id => document.getElementById(id), stage = $('stage'), ring = $('ring'), hit = $('hit'), yes = $('yes'), no = $('no'), ctrl = $('ctrl');
 // Duraklar: kar tanesi → kapalı hediye → soru → son
@@ -21,7 +21,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .1, 160);
 const v = x => ({ value: x }), C = h => new THREE.Color(h);
 const U = { time: v(0), T: v(0), px: v(1000), reveal: v(0), green: v(0), lit: v(0), dawn: v(0), glow: v(0), grass: v(0), grassCol: v(C(0)), petal: v(0), petalCol: v(C(0)), snow: v(1), aurora: v(0), skyTop: v(C(0)), skyHor: v(C(0)),
-  dt: v(0), hover: v(0), tilt: v(new THREE.Vector2()), ptr: v(new THREE.Vector3(0, -9, 0)), push: v(new THREE.Vector3()), ptrL: v(new THREE.Vector3(0, -9, 0)), pushL: v(new THREE.Vector3()), boxes: v([0, 1, 2, 3].map(() => new THREE.Vector4())), boxOn: v([0, 0, 0, 0]) };
+  dt: v(0), hover: v(0), nudge: v(0), tilt: v(new THREE.Vector2()), ptr: v(new THREE.Vector3(0, -9, 0)), push: v(new THREE.Vector3()), ptrL: v(new THREE.Vector3(0, -9, 0)), pushL: v(new THREE.Vector3()), boxes: v([0, 1, 2, 3].map(() => new THREE.Vector4())), boxOn: v([0, 0, 0, 0]) };
 scene.fog = new THREE.Fog(0, 14, 46);
 const env = makeEnv(renderer); U.crystals = bakeCrystals(renderer);
 const hemi = new THREE.HemisphereLight(0x8a9ad8, 0x20242e, 1), baseL = new THREE.PointLight(0xffa552, 0, 10, 1.5), giftL = new THREE.PointLight(0xffbf78, 0, 5, 1.8), key = new THREE.SpotLight(0xffe2c4, 0, 26, .46, .7, 1.2), spark = new THREE.PointLight(0xffc88c, 0, 4.5, 1.7), hero = new THREE.DirectionalLight(0xffffff, 0);
@@ -184,12 +184,16 @@ function apply(T, dir) {
 yes.textContent = S.evet; no.textContent = S.hayir;
 // telefonda gölge her karede değil, sahne yerleştikçe bir kez hesaplanır
 const MARKS = [11.7, 12.6, 14.9, 21, 27, 33, 38, 44, 47.4];
+let hold = 0; const hint = { i: 0, a: 0 };
 let shT = -1, noN = -1, fc = 0, T = 0, goal = 0, rew = null, noT = -1, last = 0, vhs = 0, idle = 9, slow = 0; const hov = [0, 0], hovT = [0, 0];
 const at = n => !rew && goal === STOP[n] && T >= STOP[n];
 const go = n => { goal = STOP[n]; };
 function rewind(say) { if (rew || T <= 0) return; rew = { from: T, t: 0, d: say ? 3.4 : 2.6 }; noT = say ? 0 : -1; if (say) noN++; if (say) $('live').textContent = S.hayirCevaplari[noN % S.hayirCevaplari.length]; }
-hit.onclick = () => { if (at('flake')) { go('gift'); } else if (at('gift')) { go('ask'); $('live').textContent = S.soru.join(' '); } };
-yes.onclick = () => { if (at('ask')) { go('end'); $('live').textContent = `${S.final}. ${NOTE}`; } }; no.onclick = () => at('ask') && rewind(true);
+// Kutu yere iner inmez dokunulabilir; erken dokunuş da sayılır, film durmadan devam eder
+const giftReady = () => !rew && goal === STOP.gift && T > 10.3;
+const press = (b, f) => { b.onpointerdown = f; b.onclick = f; }; // iPhone hareketli düğmede ilk 'click'i yutabiliyor
+press(hit, () => { if (at('flake')) { go('gift'); } else if (giftReady()) { go('ask'); $('live').textContent = S.soru.join(' '); } });
+press(yes, () => { if (at('ask')) { go('end'); $('live').textContent = `${S.final}. ${NOTE}`; } }); press(no, () => at('ask') && rewind(true));
 $('replay').onclick = () => rewind(false);
 [yes, no].forEach((b, i) => { b.onpointerenter = b.onfocus = () => hovT[i] = 1; b.onpointerleave = b.onblur = () => hovT[i] = 0; });
 addEventListener('pointerleave', () => ptr.live = false); document.documentElement.addEventListener('mouseleave', () => ptr.live = false);
@@ -200,7 +204,7 @@ addEventListener('pointerdown', e => { if (T > 9 && !rew && !e.target.closest?.(
 addEventListener('pointerup', e => { if (e.pointerType === 'touch') ptr.live = false; });
 
 function ui() {
-  const f = at('flake') && noT < 0, g = at('gift'), a = at('ask'), on = f || g; ring.className = on ? (f ? 'on big' : 'on') : ''; hit.className = on ? 'on' : ''; hit.setAttribute('aria-label', f ? 'başla' : 'hediyeyi aç');
+  const f = at('flake') && noT < 0, g = giftReady(), a = at('ask'), on = f || g; ring.className = f ? 'on big' : g && T > 11.8 ? 'on gift' : ''; hit.className = on ? 'on' : ''; hit.setAttribute('aria-label', f ? 'başla' : 'hediyeyi aç');
   if (on) { _a.copy(f ? FLAKE : _b.set(GIFT.x, .4, GIFT.z)).project(cam); const s = `translate(${(_a.x + 1) / 2 * W}px,${(1 - _a.y) / 2 * H}px)`; ring.style.transform = hit.style.transform = s; }
   for (const b of [yes, no]) { b.classList.toggle('on', a); b.disabled = !a; } ctrl.className = T > .5 && !rew && idle < 2.5 ? 'on' : '';
 }
@@ -211,6 +215,9 @@ function frame(now) {
   else if (T < goal) { T = Math.min(goal, T + dt); }
   if (noT >= 0) { noT += dt; if (noT > 5.6) noT = -1; }
   vhs += ((rew ? 1 : 0) - vhs) * Math.min(1, dt * 9); glassPass.uniforms.uV.value = vhs < .01 ? 0 : vhs; hov.forEach((h, i) => hov[i] += (hovT[i] - h) * Math.min(1, dt * 10)); glassPass.uniforms.uHv.value.set(...hov);
+  // ipucu: bekleme uzadıkça yazı belirir, kutu ara ara zıplar
+  const f = at('flake') && noT < 0, g = at('gift'); const rt = Math.min(raw, 1); hold = f || g ? hold + rt : 0; if (f || g) hint.i = g ? 1 : 0;
+  hint.a = clamp(hint.a + (hold > (g ? .25 : 1.6) ? rt * 1.6 : -rt * 4)); const ph = hold % 2.1; U.nudge.value = g && hold > .3 && ph < .8 ? Math.sin(ph / .8 * Math.PI) : 0;
   // yavaş makinede çözünürlüğü kademeli düşür
   if (raw < .2 && U.time.value > 3) {
     slow = slow * .97 + (raw > (LITE ? .022 : .03) ? .03 : 0); fast = raw < .021 ? fast + raw : 0;
@@ -219,8 +226,8 @@ function frame(now) {
   }
   render();
 }
-function render() { apply(T, 1); composer.render(); ink.draw(T, clamp(noT / 2), noT < 0 ? 0 : 1 - smooth(4.6, 5.6, noT), Math.max(0, noN)); ui(); }
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__film = { look: null, seek(t) { rew = null; noT = -1; T = t; goal = Object.values(STOP).find(s => s >= t - 1e-6) ?? STOP.end; render(); }, freeze(t) { this.seek(t); goal = t; }, get T() { return T; }, info: () => ({ LITE, tris: renderer.info.render.triangles, T, goal, scale, slow, calls: renderer.info.render.calls }) };
+function render() { apply(T, 1); composer.render(); ink.draw(T, clamp(noT / 2), noT < 0 ? 0 : 1 - smooth(4.6, 5.6, noT), Math.max(0, noN), hint.i, hint.a); ui(); }
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__film = { look: null, seek(t) { rew = null; noT = -1; T = t; goal = Object.values(STOP).find(s => s >= t - 1e-6) ?? STOP.end; render(); }, freeze(t) { this.seek(t); goal = t; }, get T() { return T; }, info: () => ({ hold, hint: { ...hint }, noT, LITE, tris: renderer.info.render.triangles, T, goal, scale, slow, calls: renderer.info.render.calls }) };
 renderer.info.autoReset = false;
 
 await Promise.all([document.fonts.load('italic 40px Instrument', 'sözleşme'), document.fonts.load('italic 40px Instrument', 'şıü')]).catch(() => {});

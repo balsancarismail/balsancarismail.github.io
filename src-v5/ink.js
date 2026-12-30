@@ -1,4 +1,4 @@
-import S from '../ayarlar.js?v=4';
+import S from '../ayarlar.js?v=5';
 import { clamp, smooth, K, mix } from './util.js';
 const FONT = 'Instrument, Georgia, serif', ASK = S.soru;
 export const NOTE = S.not;
@@ -14,7 +14,7 @@ export function makeInk(cv) {
     L.bub = [w / 2, h * .386, bw / 2, bh / 2]; L.fs = bw * .143;
     L.pills = [[w / 2 - pw / 2 - gap / 2, h * .92, pw / 2, ph / 2], [w / 2 + pw / 2 + gap / 2, h * .92, pw / 2, ph / 2]]; L.pfs = ph * .56;
     const fit = (txt, base) => { x.font = `italic ${base}px ${FONT}`; const m = x.measureText(txt).width; return Math.min(base, base * w * .84 / m); };
-    L.nfs = Math.min(...S.hayirCevaplari.map(t => fit(t, h * .046))); L.efs = fit(S.final, h * .062); L.cfs = Math.min(...CAP.map(c => fit(c[2], h * .042))); L.tfs = fit(NOTE, h * .042);
+    L.nfs = Math.min(...S.hayirCevaplari.map(t => fit(t, h * .046))); L.efs = fit(S.final, h * .062); L.cfs = Math.min(...CAP.map(c => fit(c[2], h * .042))); L.tfs = fit(NOTE, h * .042); L.hfs = Math.min(fit(S.ipucuKar, h * .038), fit(S.ipucuKutu, h * .038));
   }
   const widths = new Map(), lineW = (s, fs) => { const k = s + fs; if (widths.has(k)) return widths.get(k); x.font = `italic ${fs}px ${FONT}`; const w = x.measureText(s).width; widths.set(k, w); return w; };
   // Parıltı (shadowBlur) özellikle Safari'de pahalı: her satır bir kez soğuk ve sıcak hâliyle bitmap'e çizilir
@@ -37,7 +37,7 @@ export function makeInk(cv) {
     x.globalAlpha = 1;
   }
   /** Bütün satırları önceden hazırla */
-  function warm() { ASK.forEach(s => sprite(s, L.fs)); [S.evet, S.hayir].forEach(s => sprite(s, L.pfs)); S.hayirCevaplari.forEach(s => sprite(s, L.nfs)); CAP.forEach(c => sprite(c[2], L.cfs)); sprite(S.final, L.efs); sprite(NOTE, L.tfs); }
+  function warm() { ASK.forEach(s => sprite(s, L.fs)); [S.evet, S.hayir].forEach(s => sprite(s, L.pfs)); S.hayirCevaplari.forEach(s => sprite(s, L.nfs)); CAP.forEach(c => sprite(c[2], L.cfs)); sprite(S.final, L.efs); sprite(NOTE, L.tfs); [S.ipucuKar, S.ipucuKutu].forEach(s => sprite(s, L.hfs)); }
   const ASK0 = 15.7, DUR = .95;
   /** Kuyruklu yıldızın yazı yazarken bulunduğu ekran noktası */
   function pen(T) {
@@ -46,11 +46,12 @@ export function makeInk(cv) {
     const q = clamp(p / .84), nx = i < 2 ? W / 2 - lineW(ASK[i + 1], L.fs) / 2 : W / 2 + w / 2 + L.fs * .6, b = smooth(.84, 1, p);
     return [mix(W / 2 - w / 2 + w * q, nx, b), L.bub[1] + (i - 1 + b * (i < 2 ? 1 : 0)) * L.fs * 1.12 + Math.sin(p * 26) * L.fs * .18];
   }
-  function draw(T, noP, noA, no) {
+  const HINT = [S.ipucuKar, S.ipucuKutu], HY = [.8, .87];
+  function draw(T, noP, noA, no, hi = 0, ha = 0) {
     // gölgeli yazı pahalı: görüntü değişmediyse yeniden çizme
     const moving = (a, b) => T > a && T < b ? T.toFixed(3) : T >= b ? 1 : 0;
-    const now = [cv.width, cv.height, moving(ASK0, 19.5), moving(20, 21.5), ...CAP.flatMap(([a, b]) => [moving(a, a + 1.3), moving(b - .5, b)]), moving(47, 49), moving(50, 51.4), noA > 0 ? noP.toFixed(3) + noA.toFixed(3) : 0].join();
-    if (now === sig) return; sig = now; cv.style.visibility = (T > ASK0 && T < 21.5) || noA > 0 || T > 47 || CAP.some(([a, b]) => T > a && T < b) ? 'visible' : 'hidden';
+    const now = [cv.width, cv.height, moving(ASK0, 19.5), moving(20, 21.5), ...CAP.flatMap(([a, b]) => [moving(a, a + 1.3), moving(b - .5, b)]), moving(47, 49), moving(50, 51.4), noA > 0 ? noP.toFixed(3) + noA.toFixed(3) : 0, ha > .01 ? hi + ha.toFixed(2) : 0].join();
+    if (now === sig) return; sig = now; cv.style.visibility = (T > ASK0 && T < 21.5) || noA > 0 || ha > .01 || T > 47 || CAP.some(([a, b]) => T > a && T < b) ? 'visible' : 'hidden';
     if (dirty) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); dirty = false; }
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (T > ASK0 && T < 21.5) {
@@ -58,6 +59,7 @@ export function makeInk(cv) {
       ASK.forEach((s, i) => line(s, L.bub[0], L.bub[1] + (i - 1) * L.fs * 1.12, L.fs, (T - ASK0 - i * DUR) / DUR, a)); x.restore();
       const pa = smooth(18.8, 19.5, T) * (1 - smooth(20, 20.5, T)); L.pills.forEach((p, i) => line(i ? S.hayir : S.evet, p[0], p[1], L.pfs, 1, pa));
     }
+    if (ha > .01) line(HINT[hi], W / 2, H * HY[hi], L.hfs, 1, ha);
     if (noA > 0) line(S.hayirCevaplari[no % S.hayirCevaplari.length], W / 2, H * .912, L.nfs, noP, noA);
     for (const [a, b, t] of CAP) if (T > a && T < b) line(t, W / 2, H * .925, L.cfs, (T - a) / 1.3, 1 - smooth(b - .5, b, T));
     if (T > 47) line(S.final, W / 2, H * .115, L.efs, (T - 47) / 1.9);

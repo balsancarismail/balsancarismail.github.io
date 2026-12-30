@@ -104,14 +104,14 @@ const glassPass = new ShaderPass({ uniforms: { tDiffuse: v(null), uR: v(new THRE
     c=mix(c,c*c*(3.-2.*c),.35);vec2 w=vUv-.5;c*=1.-dot(w,w)*.75;float gr=h31(vec3(gl_FragCoord.xy,floor(uTime*24.)))-.5;c+=gr*(.018+uV*.1);
     if(uV>0.){c*=1.-uV*.13*step(.5,fract(p.y/3.));c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(1.1,1.,.86),uV*.22)*(1.+uV*.15);}
     gl_FragColor=vec4(c,1.);}` });
-const TOP = Math.min(devicePixelRatio || 1, LITE ? 1.35 : 1.75), LOW = Math.min(TOP, LITE ? .8 : 1); let W = 1, H = 1, scale = TOP, fast = 0, ups = 0;
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: LITE ? 2 : 4 }));
+const TOP = Math.min(devicePixelRatio || 1, LITE ? 2 : 1.75), LOW = Math.min(TOP, LITE ? 1.3 : 1); let W = 1, H = 1, scale = TOP, fast = 0, ups = 0;
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .5, .9);
 if (LITE) { const full = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => full(w / 2, h / 2); }
 composer.addPass(new RenderPass(scene, cam)); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(glassPass);
 function resize() {
   W = innerWidth; H = innerHeight; cam.aspect = W / H; cam.updateProjectionMatrix(); renderer.setPixelRatio(scale); renderer.setSize(W, H, false); composer.setPixelRatio(scale); composer.setSize(W, H);
-  U.px.value = H * scale / (2 * Math.tan(cam.fov * Math.PI / 360)); ink.resize(W, H, Math.min(devicePixelRatio || 1, LITE ? 1.5 : 2));
+  U.px.value = H * scale / (2 * Math.tan(cam.fov * Math.PI / 360)); ink.resize(W, H, Math.min(devicePixelRatio || 1, LITE ? 3 : 2));
   const g = glassPass.uniforms, L = ink.L; g.uR.value.set(W, H); g.uB.value.set(...L.bub); g.uP0.value.set(...L.pills[0]); g.uP1.value.set(...L.pills[1]);
   [yes, no].forEach((b, i) => { const [x, y, w, h] = L.pills[i]; b.style.cssText = `transform:translate(${x - w}px,${y - h}px);width:${w * 2}px;height:${h * 2}px`; });
 }
@@ -220,7 +220,7 @@ function frame(now) {
   hint.a = clamp(hint.a + (hold > (g ? .25 : 1.6) ? rt * 1.6 : -rt * 4)); const ph = hold % 2.1; U.nudge.value = g && hold > .3 && ph < .8 ? Math.sin(ph / .8 * Math.PI) : 0;
   // yavaş makinede çözünürlüğü kademeli düşür
   if (raw < .2 && U.time.value > 3) {
-    slow = slow * .97 + (raw > (LITE ? .022 : .03) ? .03 : 0); fast = raw < .021 ? fast + raw : 0;
+    slow = slow * .97 + (raw > (LITE ? .036 : .03) ? .03 : 0); fast = raw < .021 ? fast + raw : 0;
     if (slow > .8 && scale > LOW && (!LITE || (T === goal && !rew))) { scale = Math.max(LOW, scale - .25); slow = fast = 0; resize(); }
     else if (fast > 4 && scale < TOP && ups < (LITE ? 0 : 4)) { scale = Math.min(TOP, scale + .25); ups++; fast = 0; resize(); }
   }
@@ -236,7 +236,7 @@ resize(); { const s = scale; scale = .25; resize();
   for (const t of [0, 1, 6, 9.6, 13, 17, 23, 27.5, 30, 33, 38.5, 43, 52]) { T = t; renderer.shadowMap.needsUpdate = true; apply(t, 1); composer.render(); await new Promise(r => setTimeout(r)); }
   scale = s; resize();
   // telefonda uygun çözünürlüğü film başlamadan seç
-  if (LITE) { const gl = renderer.getContext(), px = new Uint8Array(4), cost = () => { let b = 1e9; for (const t of [13.2, 13.2, 54, 54]) { const a = performance.now(); apply(t, 1); composer.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); b = Math.min(b, performance.now() - a); } return b; };
-    while (scale > LOW && cost() > 10) { scale = Math.max(LOW, scale - .2); resize(); await new Promise(r => setTimeout(r)); } }
+  if (LITE) { const gl = renderer.getContext(), px = new Uint8Array(4), cost = () => { let b = 0; for (const t of [13.2, 54]) { apply(t, 1); composer.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const a = performance.now(); for (let i = 0; i < 6; i++) composer.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); b = Math.max(b, (performance.now() - a) / 6); } return b; };
+    const floor = Math.min(TOP, 1.6); while (scale > floor && cost() > 13) { scale = Math.max(floor, scale - .2); resize(); await new Promise(r => setTimeout(r)); } }
   T = 0; renderer.shadowMap.needsUpdate = true; }
 ink.warm(); render(); document.body.className = 'up'; last = performance.now(); requestAnimationFrame(frame);

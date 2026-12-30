@@ -32,7 +32,7 @@ export function roseGeo() {
         const wide = 1.22 * (v < .58 ? .5 + .5 * Math.sqrt(v / .58) : Math.pow(Math.max(0, 1 - Math.pow((v - .58) / .425, 2.4)), .5)), rad = rr * (1 - Math.pow(1 - cv, 2.4)) + .008 + lip * c * c + .006 * e * e * (k / 6) + Math.sin(s * 3 + ph) * .001 * cv + s * .0048 * Math.min(1, cv * 2);
         const th = a + s * W * .5 * wide + (k < 2 ? cv * .5 : 0);
         o.set(Math.cos(th) * rad, y0 + h * (Math.pow(cv, 1.15) - c * c * lip * 1.3), Math.sin(th) * rad);
-      }, LITE ? 5 : 10, LITE ? 5 : 9);
+      }, LITE ? 7 : 10, LITE ? 7 : 9);
       const uv = g.attributes.uv;
       for (let q = 0; q < uv.count; q++) { const v = 1 - Math.pow(1 - uv.getY(q), 1.7), e = Math.abs(uv.getX(q) - .5) * 2, t = smooth(.6, 1, Math.max(v, e * v * .98)), c = .035 + .13 * k / 6 * v + (.3 + .42 * k / 6) * t * t + (uv.getX(q) * 14 % 1 < .5 ? .012 : 0) * v; col.push(c, c * .72, c * .75); }
       parts.push(g);

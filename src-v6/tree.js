@@ -6,9 +6,9 @@ const Y = new THREE.Vector3(0, 1, 0);
 export function makeTree(U, env) {
   const r = rng(7), group = new THREE.Group();
   // kısa iğneli ince sürgün: x/z iğne boyu, y sürgün boyu ile ölçeklenir
-  const np = [], nn = [], na = [], NN = LITE ? 14 : 26;
+  const np = [], nn = [], na = [], NN = LITE ? 18 : 26;
   for (let i = 0; i < NN; i++) {
-    const h = i / NN, a = (i % 2 ? Math.PI : 0) + (i % 2 ? -1 : 1) * (r() * 1.15 - .4), l = (1 - h * .4) * (.85 + r() * .35), w = LITE ? .16 : .1, c = Math.cos(a), s = Math.sin(a);
+    const h = i / NN, a = (i % 2 ? Math.PI : 0) + (i % 2 ? -1 : 1) * (r() * 1.15 - .4), l = (1 - h * .4) * (.85 + r() * .35), w = LITE ? .13 : .1, c = Math.cos(a), s = Math.sin(a);
     np.push(-s * w, h, c * w, s * w, h, -c * w, c * l, h + .2, s * l);
     const nr = r(); for (let k = 0; k < 3; k++) { nn.push(c * .35, .3, .85 + s * .2); na.push(nr, k === 2 ? 1 : 0); }
   }
@@ -87,7 +87,7 @@ export function makeTree(U, env) {
   // gölge için sade vekil: iğneler yerine sürgün başına üç ince üçgen
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute([-.7, .1, 0, .1, 0, 0, -.5, .75, 0, .7, .1, 0, -.1, 0, 0, .5, .75, 0, -.35, .5, 0, .35, .5, 0, 0, 1.1, 0], 3));
   const proxy = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), M.length);
-  proxy.instanceMatrix = twigs.instanceMatrix; if (LITE) twigs.count = proxy.count = M.length * .62 | 0; proxy.castShadow = true; proxy.frustumCulled = false; group.add(proxy);
+  proxy.instanceMatrix = twigs.instanceMatrix; if (LITE) twigs.count = proxy.count = M.length * .78 | 0; proxy.castShadow = true; proxy.frustumCulled = false; group.add(proxy);
 
   // gövde ve dal iskeleti
   const bark = new THREE.MeshLambertMaterial({ color: 0x1c1009 });

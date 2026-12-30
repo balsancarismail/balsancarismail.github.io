@@ -1,4 +1,4 @@
-import { THREE, NOISE, rng, surface, smooth, mix, clamp, dissolve } from './util.js';
+import { THREE, NOISE, rng, surface, smooth, mix, clamp, dissolve, LITE } from './util.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const rbox = (w, h, d, y) => new RoundedBoxGeometry(w, h, d, 3, .014).translate(0, y, 0);
@@ -32,7 +32,7 @@ export function roseGeo() {
         const wide = 1.22 * (v < .58 ? .5 + .5 * Math.sqrt(v / .58) : Math.pow(Math.max(0, 1 - Math.pow((v - .58) / .425, 2.4)), .5)), rad = rr * (1 - Math.pow(1 - cv, 2.4)) + .008 + lip * c * c + .006 * e * e * (k / 6) + Math.sin(s * 3 + ph) * .001 * cv + s * .0048 * Math.min(1, cv * 2);
         const th = a + s * W * .5 * wide + (k < 2 ? cv * .5 : 0);
         o.set(Math.cos(th) * rad, y0 + h * (Math.pow(cv, 1.15) - c * c * lip * 1.3), Math.sin(th) * rad);
-      }, 10, 9);
+      }, LITE ? 5 : 10, LITE ? 5 : 9);
       const uv = g.attributes.uv;
       for (let q = 0; q < uv.count; q++) { const v = 1 - Math.pow(1 - uv.getY(q), 1.7), e = Math.abs(uv.getX(q) - .5) * 2, t = smooth(.6, 1, Math.max(v, e * v * .98)), c = .035 + .13 * k / 6 * v + (.3 + .42 * k / 6) * t * t + (uv.getX(q) * 14 % 1 < .5 ? .012 : 0) * v; col.push(c, c * .72, c * .75); }
       parts.push(g);
@@ -43,7 +43,7 @@ export function roseGeo() {
 }
 /** Geniş, kemerli, tırtıklı gül yaprağı */
 const leafGeo = (l, w) => surface((u, v, o) => { const s = (u - .5) * 2, t = clamp((v - .16) / .84), b = Math.pow(Math.sin(Math.pow(t, .72) * Math.PI), .8) * w * (1 + .05 * Math.sin(v * 46)) + .003; o.set(s * b, Math.sin(v * 2.2) * l * .3 - v * v * l * .28 + Math.abs(s) * b * .3, v * l); }, 6, 16);
-export const roseMat = () => new THREE.MeshPhysicalMaterial({ color: 0xc80812, vertexColors: true, roughness: .62, specularIntensity: .3, specularColor: 0xff5a50, side: THREE.DoubleSide });
+export const roseMat = () => LITE ? new THREE.MeshLambertMaterial({ color: 0xc80812, vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshPhysicalMaterial({ color: 0xc80812, vertexColors: true, roughness: .62, specularIntensity: .3, specularColor: 0xff5a50, side: THREE.DoubleSide });
 
 export function makeProps(scene, U, env) {
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, envMap: env, envMapIntensity: .25, ...o });

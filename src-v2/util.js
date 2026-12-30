@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 export { THREE };
+/** Telefon/tablet: aynı sahnenin hafif hâli. Bilgisayarda denemek için adrese ?hafif ekle. */
+export const LITE = matchMedia('(pointer: coarse)').matches || /[?&]hafif/.test(location.search);
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const mix = (a, b, t) => a + (b - a) * t;

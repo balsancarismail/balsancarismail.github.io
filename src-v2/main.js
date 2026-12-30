@@ -1,4 +1,4 @@
-import { THREE, K, smooth, clamp, mix, NOISE } from './util.js';
+import { THREE, K, smooth, clamp, mix, NOISE, LITE } from './util.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -21,12 +21,12 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: false, po
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .1, 160);
 const v = x => ({ value: x }), C = h => new THREE.Color(h);
-const U = { time: v(0), T: v(0), px: v(1000), reveal: v(0), green: v(0), lit: v(0), dawn: v(0), glow: v(0), grass: v(0), grassCol: v(C(0)), petal: v(0), petalCol: v(C(0)), snow: v(1), aurora: v(0), lite: matchMedia('(pointer: coarse)').matches, skyTop: v(C(0)), skyHor: v(C(0)),
+const U = { time: v(0), T: v(0), px: v(1000), reveal: v(0), green: v(0), lit: v(0), dawn: v(0), glow: v(0), grass: v(0), grassCol: v(C(0)), petal: v(0), petalCol: v(C(0)), snow: v(1), aurora: v(0), skyTop: v(C(0)), skyHor: v(C(0)),
   dt: v(0), hover: v(0), tilt: v(new THREE.Vector2()), ptr: v(new THREE.Vector3(0, -9, 0)), push: v(new THREE.Vector3()), ptrL: v(new THREE.Vector3(0, -9, 0)), pushL: v(new THREE.Vector3()), boxes: v([0, 1, 2, 3].map(() => new THREE.Vector4())), boxOn: v([0, 0, 0, 0]) };
 scene.fog = new THREE.Fog(0, 14, 46);
 const env = makeEnv(renderer); U.crystals = bakeCrystals(renderer);
 const hemi = new THREE.HemisphereLight(0x8a9ad8, 0x20242e, 1), baseL = new THREE.PointLight(0xffa552, 0, 10, 1.5), giftL = new THREE.PointLight(0xffbf78, 0, 5, 1.8), key = new THREE.SpotLight(0xffe2c4, 0, 26, .46, .7, 1.2), spark = new THREE.PointLight(0xffc88c, 0, 4.5, 1.7), hero = new THREE.DirectionalLight(0xffffff, 0);
-baseL.position.set(0, .8, TZ + 1); giftL.position.set(GIFT.x, .75, GIFT.z); key.position.set(-5, 8.6, 10.5); key.target.position.set(0, 2.1, 0); key.castShadow = true; key.shadow.mapSize.setScalar(U.lite ? 1024 : 2048); key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 3; renderer.shadowMap.autoUpdate = false; key.shadow.camera.near = 2;
+baseL.position.set(0, .8, TZ + 1); giftL.position.set(GIFT.x, .75, GIFT.z); key.position.set(-5, 8.6, 10.5); key.target.position.set(0, 2.1, 0); key.castShadow = true; key.shadow.mapSize.setScalar(LITE ? 1024 : 2048); key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 3; renderer.shadowMap.autoUpdate = false; key.shadow.camera.near = 2;
 scene.add(hemi, baseL, giftL, key, key.target, spark, hero, hero.target);
 const FLAKE = new THREE.Vector3(0, 1.96, 13);
 const world = makeWorld(scene, U), tree = makeTree(U, env); scene.add(tree.group);
@@ -105,13 +105,14 @@ const glassPass = new ShaderPass({ uniforms: { tDiffuse: v(null), uR: v(new THRE
     c=mix(c,c*c*(3.-2.*c),.35);vec2 w=vUv-.5;c*=1.-dot(w,w)*.75;float gr=h31(vec3(gl_FragCoord.xy,floor(uTime*24.)))-.5;c+=gr*(.018+uV*.1);
     if(uV>0.){c*=1.-uV*.13*step(.5,fract(p.y/3.));c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(1.1,1.,.86),uV*.22)*(1.+uV*.15);}
     gl_FragColor=vec4(c,1.);}` });
-const TOP = Math.min(devicePixelRatio || 1, U.lite ? 1.5 : 1.75), LOW = Math.min(TOP, 1); let W = 1, H = 1, scale = TOP, fast = 0, ups = 0;
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+const TOP = Math.min(devicePixelRatio || 1, LITE ? 1.35 : 1.75), LOW = Math.min(TOP, LITE ? .8 : 1); let W = 1, H = 1, scale = TOP, fast = 0, ups = 0;
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: LITE ? 2 : 4 }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .5, .9);
+if (LITE) { const full = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => full(w / 2, h / 2); }
 composer.addPass(new RenderPass(scene, cam)); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(glassPass);
 function resize() {
   W = innerWidth; H = innerHeight; cam.aspect = W / H; cam.updateProjectionMatrix(); renderer.setPixelRatio(scale); renderer.setSize(W, H, false); composer.setPixelRatio(scale); composer.setSize(W, H);
-  U.px.value = H * scale / (2 * Math.tan(cam.fov * Math.PI / 360)); ink.resize(W, H, Math.min(devicePixelRatio || 1, 2));
+  U.px.value = H * scale / (2 * Math.tan(cam.fov * Math.PI / 360)); ink.resize(W, H, Math.min(devicePixelRatio || 1, LITE ? 1.5 : 2));
   const g = glassPass.uniforms, L = ink.L; g.uR.value.set(W, H); g.uB.value.set(...L.bub); g.uP0.value.set(...L.pills[0]); g.uP1.value.set(...L.pills[1]);
   [yes, no].forEach((b, i) => { const [x, y, w, h] = L.pills[i]; b.style.cssText = `transform:translate(${x - w}px,${y - h}px);width:${w * 2}px;height:${h * 2}px`; });
 }
@@ -183,7 +184,7 @@ function apply(T, dir) {
 
 // ——— durum makinesi: her şey tek bir T saatinin fonksiyonu, bu yüzden geri sarma bedava
 yes.textContent = S.evet; no.textContent = S.hayir;
-let noN = -1, fc = 0, T = 0, goal = 0, rew = null, noT = -1, last = 0, vhs = 0, idle = 9, slow = 0; const hov = [0, 0], hovT = [0, 0];
+let shT = -1, noN = -1, fc = 0, T = 0, goal = 0, rew = null, noT = -1, last = 0, vhs = 0, idle = 9, slow = 0; const hov = [0, 0], hovT = [0, 0];
 const cues = [[.05, 'shimmer'], [4.4, 'whoosh'], [9.2, 'shimmer'], [13.7, 'whoosh'], [15.4, 'shimmer'], [20.3, 'whoosh'], [26.4, 'whoosh'], [32, 'whoosh'], [34.6, 'clink'], [37.6, 'whoosh'], ...[37.8, 38, 38.3, 38.5, 38.9, 39.2, 39.6].map(t => [t, 'pop']), [40.4, 'shimmer'], [49.8, 'shimmer']];
 const at = n => !rew && goal === STOP[n] && T >= STOP[n];
 const go = n => { goal = STOP[n]; };
@@ -207,7 +208,7 @@ function ui() {
   for (const b of [yes, no]) { b.classList.toggle('on', a); b.disabled = !a; } ctrl.className = T > .5 && !rew && idle < 2.5 ? 'on' : '';
 }
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); U.time.value += dt; U.dt.value = dt; idle += dt; if (++fc % 3 === 0) renderer.shadowMap.needsUpdate = true; updateTrail(dt); updatePuff(dt);
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); U.time.value += dt; U.dt.value = dt; idle += dt; fc++; if (LITE ? (T !== shT && (T < 15 || T > 44 || shT > T) && fc % 8 === 0) || (T === goal && shT !== T) : fc % 3 === 0) { renderer.shadowMap.needsUpdate = true; shT = T; } updateTrail(dt); updatePuff(dt);
   ptr.sx += (ptr.x - ptr.sx) * dt * 3; ptr.sy += (ptr.y - ptr.sy) * dt * 3;
   if (rew) { rew.t += dt; const p = clamp(rew.t / rew.d); T = rew.from * (1 - (p * p * (3 - 2 * p))); if (p >= 1) { rew = null; T = goal = 0; } }
   else if (T < goal) { const p = T; T = Math.min(goal, T + dt); for (const [t, n] of cues) if (t > p && t <= T) audio.fx(n); }
@@ -215,15 +216,19 @@ function frame(now) {
   vhs += ((rew ? 1 : 0) - vhs) * Math.min(1, dt * 9); glassPass.uniforms.uV.value = vhs < .01 ? 0 : vhs; hov.forEach((h, i) => hov[i] += (hovT[i] - h) * Math.min(1, dt * 10)); glassPass.uniforms.uHv.value.set(...hov);
   // yavaş makinede çözünürlüğü kademeli düşür
   if (raw < .2 && U.time.value > 3) {
-    slow = slow * .97 + (raw > .03 ? .03 : 0); fast = raw < .021 ? fast + raw : 0;
+    slow = slow * .97 + (raw > (LITE ? .022 : .03) ? .03 : 0); fast = raw < .021 ? fast + raw : 0;
     if (slow > .8 && scale > LOW) { scale = Math.max(LOW, scale - .25); slow = fast = 0; resize(); }
-    else if (fast > 4 && scale < TOP && ups < 4) { scale = Math.min(TOP, scale + .25); ups++; fast = 0; resize(); }
+    else if (fast > 4 && scale < TOP && ups < (LITE ? 0 : 4)) { scale = Math.min(TOP, scale + .25); ups++; fast = 0; resize(); }
   }
   render();
 }
 function render() { apply(T, 1); composer.render(); ink.draw(T, clamp(noT / 2), noT < 0 ? 0 : 1 - smooth(4.6, 5.6, noT), Math.max(0, noN)); ui(); }
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__film = { look: null, seek(t) { rew = null; noT = -1; T = t; goal = Object.values(STOP).find(s => s >= t - 1e-6) ?? STOP.end; render(); }, freeze(t) { this.seek(t); goal = t; }, get T() { return T; }, info: () => ({ T, goal, scale, slow, calls: renderer.info.render.calls }) };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__film = { look: null, seek(t) { rew = null; noT = -1; T = t; goal = Object.values(STOP).find(s => s >= t - 1e-6) ?? STOP.end; render(); }, freeze(t) { this.seek(t); goal = t; }, get T() { return T; }, info: () => ({ LITE, tris: renderer.info.render.triangles, T, goal, scale, slow, calls: renderer.info.render.calls }) };
 renderer.info.autoReset = false;
 
 await Promise.all([document.fonts.load('italic 40px Instrument', 'sözleşme'), document.fonts.load('italic 40px Instrument', 'şıü')]).catch(() => {});
-resize(); render(); document.body.className = 'up'; last = performance.now(); requestAnimationFrame(frame);
+// Isınma: her sahneyi bir kez küçükçe çiz; gölgelendiriciler ve dokular animasyon sırasında değil şimdi hazırlansın
+resize(); { const s = scale; scale = .25; resize();
+  for (const t of [0, 1, 6, 9.6, 13, 17, 23, 27.5, 30, 33, 38.5, 43, 52]) { T = t; renderer.shadowMap.needsUpdate = true; apply(t, 1); composer.render(); await new Promise(r => setTimeout(r)); }
+  T = 0; scale = s; resize(); renderer.shadowMap.needsUpdate = true; }
+render(); document.body.className = 'up'; last = performance.now(); requestAnimationFrame(frame);

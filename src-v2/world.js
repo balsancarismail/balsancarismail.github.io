@@ -1,4 +1,4 @@
-import { THREE, NOISE, rng } from './util.js';
+import { THREE, NOISE, rng, LITE } from './util.js';
 /** Yansımalar için küçük, sıcak ışıklı bir ortam. */
 export function makeEnv(renderer) {
   const s = new THREE.Scene(), r = rng(3), add = (g, c, k, x, y, z) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
@@ -18,7 +18,7 @@ export function makeWorld(scene, U) {
     fragmentShader: NOISE + `varying vec3 vP;uniform vec3 uTop,uHor;uniform float uTime,uAu;
       // kuzey ışıkları: kıvrılan perdeler; altı keskin ve yeşil, yukarı doğru mora solar
       vec3 aurora(vec3 p){float x=atan(p.x,-p.z),y=p.y;vec3 c=vec3(0.);
-        for(int i=0;i<4;i++){float f=float(i),t=uTime*(.045+.012*f)+f*17.;
+        for(int i=0;i<${LITE ? 2 : 4};i++){float f=float(i)${LITE ? '*1.5' : ''},t=uTime*(.045+.012*f)+f*17.;
           float w=(vn(vec3(x*2.1+f*5.,t,f))-.5)*.2+(vn(vec3(x*6.5-t*.8,t*1.4,f+3.))-.5)*.055;
           float b=.13+f*.062+w+x*(mod(f,2.)*.16-.08),h=y-b;
           float fold=x+w*1.7;float ray=vn(vec3(fold*30.+t*2.,t*1.6,f))*.6+vn(vec3(fold*85.-t*3.,t*2.3,f+6.))*.4;
@@ -31,7 +31,7 @@ export function makeWorld(scene, U) {
       void main(){vec3 p=normalize(vP);float y=max(p.y,0.);
       vec3 c=mix(uHor,uTop,smoothstep(0.,.42,y));float cl=fbm(vec3(p.xz/(y+.25)*2.5+uTime*.01,2.));c+=uHor*(cl-.45)*.7*exp(-y*4.);
       vec3 g=floor(p*150.);float h=h31(g);vec2 f=fract(p*150.).xy-.5;c+=vec3(.7,.8,1.)*step(.9965,h)*smoothstep(.3,0.,length(f))*.7*smoothstep(.08,.4,y);if(uAu>.001&&p.z<.4)c+=aurora(p)*uAu*.62;gl_FragColor=vec4(c,1.);}`
-  })); sky.renderOrder = -10; scene.add(sky);
+  })); sky.renderOrder = 10; /* en son: yalnız boş kalan pikseller boyansın */ scene.add(sky);
 
   // zemin
   const gg = new THREE.PlaneGeometry(90, 70, 160, 120); gg.rotateX(-Math.PI / 2);
@@ -44,7 +44,7 @@ export function makeWorld(scene, U) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uGrass,uWarm,uTime,uDawn;uniform vec3 uGC;uniform vec4 uBx[4];uniform float uBa[4];' + NOISE + `
       float gh(vec2 p){return vn(vec3(p*vec2(1.6,2.6),0.))*.55+vn(vec3(p*6.,3.))*.16+vn(vec3(p*17.,7.))*.03;}`)
-      .replace('#include <normal_fragment_maps>', `vec2 q0=vW.xz;float h0=gh(q0),bk=smoothstep(26.,6.,-(viewMatrix*vec4(vW,1.)).z);vec3 bn=normalize(vec3(-(gh(q0+vec2(.03,0.))-h0)/.03*.42*bk,1.,-(gh(q0+vec2(0.,.03))-h0)/.03*.42*bk));
+      .replace('#include <normal_fragment_maps>', LITE ? 'float bk=smoothstep(26.,6.,-(viewMatrix*vec4(vW,1.)).z);' : `vec2 q0=vW.xz;float h0=gh(q0),bk=smoothstep(26.,6.,-(viewMatrix*vec4(vW,1.)).z);vec3 bn=normalize(vec3(-(gh(q0+vec2(.03,0.))-h0)/.03*.42*bk,1.,-(gh(q0+vec2(0.,.03))-h0)/.03*.42*bk));
        normal=normalize(normal*.35+normalize((viewMatrix*vec4(bn,0.)).xyz));`)
       .replace('#include <color_fragment>', `#include <color_fragment>
        float n1=fbm(vW*vec3(1.1,1.,1.7)),n2=vn(vW*60.);
@@ -70,7 +70,7 @@ export function makeWorld(scene, U) {
     im.frustumCulled = false; scene.add(im); }
 
   // çim
-  const bn = 26000, base = new THREE.InstancedBufferGeometry(); base.setAttribute('position', new THREE.Float32BufferAttribute([-.012, 0, 0, .012, 0, 0, 0, 1, 0], 3));
+  const bn = LITE ? 10000 : 26000, base = new THREE.InstancedBufferGeometry(); base.setAttribute('position', new THREE.Float32BufferAttribute([-.012, 0, 0, .012, 0, 0, 0, 1, 0], 3));
   const o = new Float32Array(bn * 4); for (let i = 0; i < bn; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 8; o.set([Math.cos(a) * d, Math.sin(a) * d + 2, r(), r() * 6.28], i * 4); }
   base.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); base.instanceCount = bn;
   const grass = new THREE.Mesh(base, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uG: U.grass, uC: U.grassCol, uTime: U.time, uPtr: U.ptr, uPush: U.push },
@@ -81,7 +81,7 @@ export function makeWorld(scene, U) {
   grass.frustumCulled = false; scene.add(grass);
 
   // kar: uzaktakiler nokta, yakındakiler dönen altıgen kristaller
-  const n = 4200, near = 230, sp = new Float32Array(n * 3), sr = new Float32Array(n * 3);
+  const n = LITE ? 1900 : 4200, near = LITE ? 110 : 230, sp = new Float32Array(n * 3), sr = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { sp.set([r(), r(), r()], i * 3); sr.set([r(), i < near ? 1 : 0, r()], i * 3); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('aR', new THREE.BufferAttribute(sr, 3));
   const snow = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.time, uPx: U.px, uA: U.snow, uPtr: U.ptr, uPush: U.push, uMap: { value: U.crystals.atlas } },

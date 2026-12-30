@@ -5,17 +5,17 @@ export const NOTE = S.not;
 const CAP = [[22.8, 25.7, S.kahve], [28, 31.2, S.dag], [33.4, 36.6, S.kadeh], [41.8, 44.8, S.buket]];
 /** 2B katman: kalemle yazılan ışıklı metinler + cam şekillerin ekran yerleşimi */
 export function makeInk(cv) {
-  const x = cv.getContext('2d'); let W = 1, H = 1, dpr = 1, dirty = true;
+  const x = cv.getContext('2d'); let W = 1, H = 1, dpr = 1, dirty = true, sig = '';
   const L = {};
   function resize(w, h, d) {
-    W = w; H = h; dpr = d; cv.width = w * d; cv.height = h * d;
+    W = w; H = h; dpr = d; cv.width = w * d; cv.height = h * d; sig = '';
     const bw = Math.min(w * .72, Math.max(236, Math.min(h * .306, 420))), bh = bw * .66, pw = Math.min(w * .42, h * .234, 260), ph = pw * .41, gap = pw * .12;
     L.bub = [w / 2, h * .386, bw / 2, bh / 2]; L.fs = bw * .143;
     L.pills = [[w / 2 - pw / 2 - gap / 2, h * .92, pw / 2, ph / 2], [w / 2 + pw / 2 + gap / 2, h * .92, pw / 2, ph / 2]]; L.pfs = ph * .56;
     const fit = (txt, base) => { x.font = `italic ${base}px ${FONT}`; const m = x.measureText(txt).width; return Math.min(base, base * w * .84 / m); };
     L.nfs = Math.min(...S.hayirCevaplari.map(t => fit(t, h * .046))); L.efs = fit(S.final, h * .062); L.cfs = Math.min(...CAP.map(c => fit(c[2], h * .042))); L.tfs = fit(NOTE, h * .042);
   }
-  const lineW = (s, fs) => { x.font = `italic ${fs}px ${FONT}`; return x.measureText(s).width; };
+  const widths = new Map(), lineW = (s, fs) => { const k = s + fs; if (widths.has(k)) return widths.get(k); x.font = `italic ${fs}px ${FONT}`; const w = x.measureText(s).width; widths.set(k, w); return w; };
   /** satırı soldan sağa yazar; p: 0..1 ilerleme. Kalem ucunu döndürür. */
   function line(s, cx, cy, fs, p, a = 1, col = null) {
     if (p <= 0 || a <= 0) return null;
@@ -39,6 +39,10 @@ export function makeInk(cv) {
     return [mix(W / 2 - w / 2 + w * q, nx, b), L.bub[1] + (i - 1 + b * (i < 2 ? 1 : 0)) * L.fs * 1.12 + Math.sin(p * 26) * L.fs * .18];
   }
   function draw(T, noP, noA, no) {
+    // gölgeli yazı pahalı: görüntü değişmediyse yeniden çizme
+    const moving = (a, b) => T > a && T < b ? T.toFixed(3) : T >= b ? 1 : 0;
+    const now = [cv.width, cv.height, moving(ASK0, 19.5), moving(20, 21.5), ...CAP.flatMap(([a, b]) => [moving(a, a + 1.3), moving(b - .5, b)]), moving(47, 49), moving(50, 51.4), noA > 0 ? noP.toFixed(3) + noA.toFixed(3) : 0].join();
+    if (now === sig) return; sig = now;
     if (dirty) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); dirty = false; }
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (T > ASK0 && T < 21.5) {

@@ -13,11 +13,24 @@ export function makeEnv(renderer) {
 export function makeWorld(scene, U) {
   const r = rng(11);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 24), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { uTop: U.skyTop, uHor: U.skyHor, uTime: U.time },
+    side: THREE.BackSide, depthWrite: false, uniforms: { uTop: U.skyTop, uHor: U.skyHor, uTime: U.time, uAu: U.aurora },
     vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: NOISE + `varying vec3 vP;uniform vec3 uTop,uHor;uniform float uTime;void main(){vec3 p=normalize(vP);float y=max(p.y,0.);
+    fragmentShader: NOISE + `varying vec3 vP;uniform vec3 uTop,uHor;uniform float uTime,uAu;
+      // kuzey ışıkları: kıvrılan perdeler; altı keskin ve yeşil, yukarı doğru mora solar
+      vec3 aurora(vec3 p){float x=atan(p.x,-p.z),y=p.y;vec3 c=vec3(0.);
+        for(int i=0;i<4;i++){float f=float(i),t=uTime*(.045+.012*f)+f*17.;
+          float w=(vn(vec3(x*2.1+f*5.,t,f))-.5)*.2+(vn(vec3(x*6.5-t*.8,t*1.4,f+3.))-.5)*.055;
+          float b=.13+f*.062+w+x*(mod(f,2.)*.16-.08),h=y-b;
+          float fold=x+w*1.7;float ray=vn(vec3(fold*30.+t*2.,t*1.6,f))*.6+vn(vec3(fold*85.-t*3.,t*2.3,f+6.))*.4;
+          float len=.055+.13*vn(vec3(x*3.4-t,t*.9,f+9.));
+          float a=smoothstep(-.012,.012,h)*exp(-max(h,0.)/len)*(.3+1.15*ray*ray);
+          a*=smoothstep(.2,.62,vn(vec3(x*1.9+t*.7,t*.6,f+12.)))*(1.-.13*f);
+          float k=clamp(h/(len*2.1),0.,1.);vec3 col=mix(vec3(.09,1.,.42),vec3(.06,.62,.72),smoothstep(0.,.4,k));col=mix(col,vec3(.52,.16,.85),smoothstep(.3,1.,k));
+          c+=col*a+vec3(.05,.5,.3)*exp(-abs(h)*9.)*.045;}
+        return c*smoothstep(.02,.12,y)*smoothstep(1.,.45,y);}
+      void main(){vec3 p=normalize(vP);float y=max(p.y,0.);
       vec3 c=mix(uHor,uTop,smoothstep(0.,.42,y));float cl=fbm(vec3(p.xz/(y+.25)*2.5+uTime*.01,2.));c+=uHor*(cl-.45)*.7*exp(-y*4.);
-      vec3 g=floor(p*150.);float h=h31(g);vec2 f=fract(p*150.).xy-.5;c+=vec3(.7,.8,1.)*step(.9965,h)*smoothstep(.3,0.,length(f))*.7*smoothstep(.08,.4,y);gl_FragColor=vec4(c,1.);}`
+      vec3 g=floor(p*150.);float h=h31(g);vec2 f=fract(p*150.).xy-.5;c+=vec3(.7,.8,1.)*step(.9965,h)*smoothstep(.3,0.,length(f))*.7*smoothstep(.08,.4,y);if(uAu>.001&&p.z<.4)c+=aurora(p)*uAu*.62;gl_FragColor=vec4(c,1.);}`
   })); sky.renderOrder = -10; scene.add(sky);
 
   // zemin

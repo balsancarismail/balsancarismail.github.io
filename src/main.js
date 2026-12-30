@@ -10,7 +10,6 @@ import { makeProps, GIFT } from './props.js';
 import { makeHeroes, makeFlake, HERO } from './hero.js';
 import { bakeCrystals } from './crystal.js';
 import { makeInk, NOTE } from './ink.js';
-import { makeFireworks } from './fireworks.js';
 import S from '../ayarlar.js';
 import { makeAudio } from './audio.js';
 
@@ -22,7 +21,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: false, po
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .1, 160);
 const v = x => ({ value: x }), C = h => new THREE.Color(h);
-const U = { time: v(0), T: v(0), px: v(1000), reveal: v(0), green: v(0), lit: v(0), dawn: v(0), glow: v(0), grass: v(0), grassCol: v(C(0)), petal: v(0), petalCol: v(C(0)), snow: v(1), lite: matchMedia('(pointer: coarse)').matches, skyTop: v(C(0)), skyHor: v(C(0)),
+const U = { time: v(0), T: v(0), px: v(1000), reveal: v(0), green: v(0), lit: v(0), dawn: v(0), glow: v(0), grass: v(0), grassCol: v(C(0)), petal: v(0), petalCol: v(C(0)), snow: v(1), aurora: v(0), lite: matchMedia('(pointer: coarse)').matches, skyTop: v(C(0)), skyHor: v(C(0)),
   dt: v(0), hover: v(0), tilt: v(new THREE.Vector2()), ptr: v(new THREE.Vector3(0, -9, 0)), push: v(new THREE.Vector3()), ptrL: v(new THREE.Vector3(0, -9, 0)), pushL: v(new THREE.Vector3()), boxes: v([0, 1, 2, 3].map(() => new THREE.Vector4())), boxOn: v([0, 0, 0, 0]) };
 scene.fog = new THREE.Fog(0, 14, 46);
 const env = makeEnv(renderer); U.crystals = bakeCrystals(renderer);
@@ -32,7 +31,7 @@ scene.add(hemi, baseL, giftL, key, key.target, spark, hero, hero.target);
 const FLAKE = new THREE.Vector3(0, 1.96, 13);
 const world = makeWorld(scene, U), tree = makeTree(U, env); scene.add(tree.group);
 const props = makeProps(scene, U, env), heroes = makeHeroes(scene, U, env), flake = makeFlake(scene, U, FLAKE);
-const ink = makeInk($('ink')), audio = makeAudio(), sky = makeFireworks(scene, U, () => audio.fx('boom')); let flash = 0;
+const ink = makeInk($('ink')), audio = makeAudio();
 
 // ——— kuyruklu yıldızlar
 const TR = 420, cg = new THREE.BufferGeometry(), cp = new Float32Array(TR * 2 * 3), ca = new Float32Array(TR * 2 * 2);
@@ -166,10 +165,10 @@ function apply(T, dir) {
   U.reveal.value = K(T, 1.8, 0, 6.2, 5.9); U.green.value = T < 4.4 ? -.5 : clamp((T - 4.4) / 4.8) * 5.8 - .1; U.lit.value = smooth(4.6, 9, T) * K(T, 21, 1, 23, .8, 26, .55, 36, .6, 39, .9, 46, 1);
   U.grass.value = K(T, 25.8, 0, 28, 1, 37, 1, 39, 0); U.snow.value = K(T, 0, .12, 1.6, 1, 22, 1, 24, .25, 27, 0, 37.4, 0, 39, 1); U.petal.value = K(T, 26.2, 0, 27.6, 1, 30.8, 1, 31.8, 0, 32.4, 1, 36.6, 1, 37.6, 0, 40, 1);
   kc(T, U.petalCol.value, 26, 0xf4b8b4, 31.8, 0xf4b8b4, 31.9, 0xb0531a, 37.6, 0xb0531a, 37.7, 0xb00c12); kc(T, U.grassCol.value, 26, 0x2f6a2a, 31, 0x35662a, 33.4, 0x8a4c1c);
-  kc(T, U.skyTop.value, 0, 0x020308, 3, 0x05070f, 9, 0x06060a, 21, 0x06060a, 24, 0x0d0a0c, 27.4, 0x070c14, 30.5, 0x0c0b12, 34, 0x130b0c, 38.5, 0x050509); kc(T, U.skyHor.value, 0, 0x201d2a, 3, 0x1a1c30, 9, 0x3a281c, 21, 0x3a281c, 24, 0x55351f, 27.4, 0x1a2c2c, 30.5, 0x33261f, 34, 0x6a3719, 38.5, 0x38261b);
+  kc(T, U.skyTop.value, 0, 0x020308, 3, 0x05070f, 9, 0x06060a, 21, 0x06060a, 24, 0x0d0a0c, 27.4, 0x070c14, 30.5, 0x0c0b12, 34, 0x130b0c, 38.5, 0x050509, 45.5, 0x050509, 50.5, 0x03060e); kc(T, U.skyHor.value, 0, 0x201d2a, 3, 0x1a1c30, 9, 0x3a281c, 21, 0x3a281c, 24, 0x55351f, 27.4, 0x1a2c2c, 30.5, 0x33261f, 34, 0x6a3719, 38.5, 0x38261b, 45.5, 0x38261b, 50.5, 0x14282e);
   scene.fog.color.copy(U.skyHor.value).multiplyScalar(.55);
   hemi.intensity = K(T, 0, .45, 2.4, .6, 9, .36, 21, .34, 27, .4, 38, .34, 48, .4);
-  hemi.intensity += flash * .7; baseL.intensity = U.lit.value * 9; key.intensity = K(T, 9, 0, 12, 34, 20, 30, 23, 22, 27, 9, 37, 11, 40, 30, 46, 30, 50, 34);
+  const au = U.aurora.value = K(T, 46, 0, 51, 1); hemi.intensity += au * .28; hemi.color.setHex(0x8a9ad8).lerp(cB.setHex(0x58d8b0), au * .6); baseL.intensity = U.lit.value * 9; key.intensity = K(T, 9, 0, 12, 34, 20, 30, 23, 22, 27, 9, 37, 11, 40, 30, 46, 30, 50, 34);
   giftL.intensity = U.glow.value * 2.4 * (1 - .6 * smooth(46, 49, T)); hero.intensity = K(T, 21, 0, 22.4, 2.1, 25.6, 2.1, 27, 1.7, 29, 1.7, 30.2, 3, 32, 1.2, 37, .8, 40, .8, 44, .8, 48, .35);
   kc(T, hero.color, 21, 0xfff0de, 25.6, 0xfff0de, 27, 0x90a8ff, 28.8, 0x90a8ff, 30.2, 0xffa866, 33, 0xffc890); hero.position.set(K(T, 26, -3, 28, 3.5, 32, -4), 4, 6.5); hero.target.position.copy(HERO);
   camAt(T, cam.position, _c); const kA = Math.max(1, .8 / cam.aspect) ** .72; _a.copy(cam.position).sub(_c);
@@ -208,7 +207,7 @@ function ui() {
   for (const b of [yes, no]) { b.classList.toggle('on', a); b.disabled = !a; } ctrl.className = T > .5 && !rew && idle < 2.5 ? 'on' : '';
 }
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); U.time.value += dt; U.dt.value = dt; idle += dt; if (++fc % 3 === 0) renderer.shadowMap.needsUpdate = true; updateTrail(dt); updatePuff(dt); flash = sky.update(T, dt, !rew);
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); U.time.value += dt; U.dt.value = dt; idle += dt; if (++fc % 3 === 0) renderer.shadowMap.needsUpdate = true; updateTrail(dt); updatePuff(dt);
   ptr.sx += (ptr.x - ptr.sx) * dt * 3; ptr.sy += (ptr.y - ptr.sy) * dt * 3;
   if (rew) { rew.t += dt; const p = clamp(rew.t / rew.d); T = rew.from * (1 - (p * p * (3 - 2 * p))); if (p >= 1) { rew = null; T = goal = 0; } }
   else if (T < goal) { const p = T; T = Math.min(goal, T + dt); for (const [t, n] of cues) if (t > p && t <= T) audio.fx(n); }

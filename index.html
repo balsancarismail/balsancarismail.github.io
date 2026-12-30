@@ -1,45 +1,37 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <title>Ismail Sancar Bal</title>
-    <link href="main.css" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030408">
+<title>yeni yılda da</title>
+<meta name="description" content="Sana küçük bir yılbaşı sürprizi var. Kar tanesine dokun.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sana bir sürprizim var ✨">
+<meta property="og:description" content="Kar tanesine dokun.">
+<meta property="og:image" content="https://balsancarismail.github.io/kapak.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
-<div class="article-div">
-    <article>
-        <header><h1 class="article--header-h1">About me</h1></header>
-        <p class="article-p">
-            Hello, my name is Ismail. I am 23 years old and a senior computer engineering student at Yildirim Beyazit
-            University in Ankara.
-            I don't have many notable features to introduce myself with.
-            Thank you for reading.
-        </p>
-        <h2>Assignments</h2>
-        <a class="article-a" href="./InclassActivities/index.html">JavaJam Coffee House Assignment</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/table.html">Employee Table</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/page_layout.html">Page Layout</a>
-        <br>
-        <a class="article-a" href="./project/index.html">PROJECT</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/javascript_game.html">Game</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/Bal-Activity7.html">Score Calculator</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/Bal-Activity8.html">Jquery</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/Bal-Activity9.html">Thumbnail</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/Activity11_Slider/index.html">Slider</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/Activity11_Accordion/index.html">Accordion</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/Activity11_Widget/index.html">Widget</a>
-        <br>
-        <a class="article-a" href="./InclassActivities/speakers_Activity12/Activity12.html">Speaker</a>
-    </article>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <canvas id="ink"></canvas>
+  <div id="ring"></div>
+  <button id="hit" type="button" aria-label="dokun"></button>
+  <button id="yes" class="pill" type="button" disabled>evet</button>
+  <button id="no" class="pill" type="button" disabled>hayır</button>
+  <div id="ctrl">
+    <button id="mute" type="button" aria-label="sesi kapat" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 10h3l5-4v12l-5-4H4z"/><path class="w" d="M15.500 9.500q2 2.500 0 5M18 7q4 5 0 10"/><path class="x" d="M16 10l4 4M20 10l-4 4"/></svg></button>
+    <button id="replay" type="button" aria-label="başa sar"><svg viewBox="0 0 24 24"><path d="M11 7l-6 5 6 5zM19 7l-6 5 6 5z"/></svg></button>
+  </div>
+  <div id="live" aria-live="polite"></div>
+  <div id="cur"></div>
+  <div id="wait"></div>
+  <div id="plain">mutlu yıllar</div>
 </div>
+<script type="module">import('./src/main.js').catch(e => { console.error(e); document.body.className = 'plain'; });</script>
 </body>
 </html>

@@ -23,8 +23,6 @@ button:focus-visible{outline:2px solid #ffe2b4;outline-offset:3px;border-radius:
 #ctrl.on,#ctrl:focus-within{opacity:.75;pointer-events:auto}
 #ctrl button{width:44px;height:44px;display:grid;place-items:center}
 #ctrl svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-#mute .x,#mute[aria-pressed=true] .w{display:none}
-#mute[aria-pressed=true] .x{display:inline}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #cur,#wait{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#fff3dc 0,#ffc57a8c 6%,#ff9c4826 24%,transparent 62%)}
 #cur{left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;opacity:0;visibility:hidden;mix-blend-mode:screen}
@@ -34,3 +32,4 @@ button:focus-visible{outline:2px solid #ffe2b4;outline-offset:3px;border-radius:
 
 #plain{display:none;position:absolute;inset:0;place-content:center;text-align:center;font-size:34px;line-height:1.25;background:radial-gradient(circle at 50% 70%,#4a2c12,#0c0a0c 55%,#030408)}
 .plain #plain{display:grid}.plain #wait{display:none}
+@media not all and (hover:hover) and (pointer:fine){#cur{display:none}}

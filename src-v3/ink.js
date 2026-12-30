@@ -8,6 +8,7 @@ export function makeInk(cv) {
   const x = cv.getContext('2d'); let W = 1, H = 1, dpr = 1, dirty = true, sig = '';
   const L = {};
   function resize(w, h, d) {
+    if (w !== W || h !== H || d !== dpr) sprites.clear();
     W = w; H = h; dpr = d; cv.width = w * d; cv.height = h * d; sig = '';
     const bw = Math.min(w * .72, Math.max(236, Math.min(h * .306, 420))), bh = bw * .66, pw = Math.min(w * .42, h * .234, 260), ph = pw * .41, gap = pw * .12;
     L.bub = [w / 2, h * .386, bw / 2, bh / 2]; L.fs = bw * .143;
@@ -16,20 +17,27 @@ export function makeInk(cv) {
     L.nfs = Math.min(...S.hayirCevaplari.map(t => fit(t, h * .046))); L.efs = fit(S.final, h * .062); L.cfs = Math.min(...CAP.map(c => fit(c[2], h * .042))); L.tfs = fit(NOTE, h * .042);
   }
   const widths = new Map(), lineW = (s, fs) => { const k = s + fs; if (widths.has(k)) return widths.get(k); x.font = `italic ${fs}px ${FONT}`; const w = x.measureText(s).width; widths.set(k, w); return w; };
-  /** satırı soldan sağa yazar; p: 0..1 ilerleme. Kalem ucunu döndürür. */
-  function line(s, cx, cy, fs, p, a = 1, col = null) {
-    if (p <= 0 || a <= 0) return null;
-    x.font = `italic ${fs}px ${FONT}`; x.textBaseline = 'middle'; x.textAlign = 'left';
-    const w = x.measureText(s).width, x0 = cx - w / 2, head = p * (s.length + 4); dirty = true;
-    for (let i = 0; i < s.length; i++) {
-      const k = clamp((head - i) / 4); if (k <= 0) break; if (s[i] === ' ') continue;
-      const px = x0 + x.measureText(s.slice(0, i + 1)).width - x.measureText(s[i]).width, hot = 1 - smooth(.3, 1, k);
-      x.globalAlpha = a * smooth(0, .5, k); x.shadowColor = `rgba(255,${190 - 50 * hot | 0},${120 - 60 * hot | 0},${.55 + .45 * hot})`; x.shadowBlur = fs * dpr * (.16 + .4 * hot);
-      x.fillStyle = col || `rgb(255,${mix(246, 196, hot) | 0},${mix(230, 130, hot) | 0})`;
-      x.fillText(s[i], px, cy + (1 - k) * fs * .07);
-    }
-    x.globalAlpha = 1; x.shadowBlur = 0; return [x0 + w * Math.min(1, p * 1.05), cy];
+  // Parıltı (shadowBlur) özellikle Safari'de pahalı: her satır bir kez soğuk ve sıcak hâliyle bitmap'e çizilir
+  const sprites = new Map();
+  function sprite(s, fs) {
+    const key = s + '|' + fs + '|' + dpr; let o = sprites.get(key); if (o) return o;
+    const w = lineW(s, fs), pad = fs * .75, h = fs * 2.1, mk = hot => {
+      const c = document.createElement('canvas'); c.width = Math.ceil((w + pad * 2) * dpr); c.height = Math.ceil(h * dpr); const g = c.getContext('2d'); g.scale(dpr, dpr);
+      g.font = `italic ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.shadowColor = hot ? 'rgba(255,140,60,1)' : 'rgba(255,190,120,.55)'; g.shadowBlur = fs * dpr * (hot ? .5 : .16); g.fillStyle = hot ? 'rgb(255,196,130)' : 'rgb(255,246,230)'; g.fillText(s, pad, h / 2); return c; };
+    x.font = `italic ${fs}px ${FONT}`; const cut = [0]; for (let k = 1; k < s.length; k++) cut.push(pad + x.measureText(s.slice(0, k)).width); cut.push(w + pad * 2);
+    o = { w, pad, h, cold: mk(false), hot: mk(true), cut }; sprites.set(key, o); return o;
   }
+  const slice = (img, o, a, b, X, Y, al) => { if (al <= .004 || b <= a) return; const l = Math.round(a * dpr), r = Math.round(b * dpr); x.globalAlpha = al; x.drawImage(img, l, 0, r - l, img.height, X + l / dpr, Y, (r - l) / dpr, img.height / dpr); };
+  /** satırı soldan sağa yazar; p: 0..1 ilerleme */
+  function line(s, cx, cy, fs, p, a = 1) {
+    if (p <= 0 || a <= 0) return; dirty = true;
+    const o = sprite(s, fs), X = cx - o.w / 2 - o.pad, Y = cy - o.h / 2, head = p * (s.length + 4), done = Math.min(s.length, Math.max(0, Math.floor(head - 3)));
+    slice(o.cold, o, 0, o.cut[done], X, Y, a);
+    for (let i = done; i < s.length; i++) { const k = clamp((head - i) / 4); if (k <= 0) break; const hot = 1 - smooth(.3, 1, k), v = a * smooth(0, .5, k); slice(o.cold, o, o.cut[i], o.cut[i + 1], X, Y, v * (1 - hot)); slice(o.hot, o, o.cut[i], o.cut[i + 1], X, Y, v * hot); }
+    x.globalAlpha = 1;
+  }
+  /** Bütün satırları önceden hazırla */
+  function warm() { ASK.forEach(s => sprite(s, L.fs)); [S.evet, S.hayir].forEach(s => sprite(s, L.pfs)); S.hayirCevaplari.forEach(s => sprite(s, L.nfs)); CAP.forEach(c => sprite(c[2], L.cfs)); sprite(S.final, L.efs); sprite(NOTE, L.tfs); }
   const ASK0 = 15.7, DUR = .95;
   /** Kuyruklu yıldızın yazı yazarken bulunduğu ekran noktası */
   function pen(T) {
@@ -42,7 +50,7 @@ export function makeInk(cv) {
     // gölgeli yazı pahalı: görüntü değişmediyse yeniden çizme
     const moving = (a, b) => T > a && T < b ? T.toFixed(3) : T >= b ? 1 : 0;
     const now = [cv.width, cv.height, moving(ASK0, 19.5), moving(20, 21.5), ...CAP.flatMap(([a, b]) => [moving(a, a + 1.3), moving(b - .5, b)]), moving(47, 49), moving(50, 51.4), noA > 0 ? noP.toFixed(3) + noA.toFixed(3) : 0].join();
-    if (now === sig) return; sig = now;
+    if (now === sig) return; sig = now; cv.style.visibility = (T > ASK0 && T < 21.5) || noA > 0 || T > 47 || CAP.some(([a, b]) => T > a && T < b) ? 'visible' : 'hidden';
     if (dirty) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); dirty = false; }
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (T > ASK0 && T < 21.5) {
@@ -55,5 +63,5 @@ export function makeInk(cv) {
     if (T > 47) line(S.final, W / 2, H * .115, L.efs, (T - 47) / 1.9);
     if (T > 50) line(NOTE, W / 2, H * .915, L.tfs, (T - 50) / 1.3);
   }
-  return { L, resize, pen, draw };
+  return { L, resize, pen, draw, warm };
 }

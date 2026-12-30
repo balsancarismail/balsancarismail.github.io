@@ -11,7 +11,6 @@ import { makeHeroes, makeFlake, HERO } from './hero.js';
 import { bakeCrystals } from './crystal.js';
 import { makeInk, NOTE } from './ink.js';
 import S from '../ayarlar.js';
-import { makeAudio } from './audio.js';
 
 const $ = id => document.getElementById(id), stage = $('stage'), ring = $('ring'), hit = $('hit'), yes = $('yes'), no = $('no'), ctrl = $('ctrl');
 // Duraklar: kar tanesi → kapalı hediye → soru → son
@@ -31,10 +30,10 @@ scene.add(hemi, baseL, giftL, key, key.target, spark, hero, hero.target);
 const FLAKE = new THREE.Vector3(0, 1.96, 13);
 const world = makeWorld(scene, U), tree = makeTree(U, env); scene.add(tree.group);
 const props = makeProps(scene, U, env), heroes = makeHeroes(scene, U, env), flake = makeFlake(scene, U, FLAKE);
-const ink = makeInk($('ink')), audio = makeAudio();
+const ink = makeInk($('ink'));
 
 // ——— kuyruklu yıldızlar
-const TR = 420, cg = new THREE.BufferGeometry(), cp = new Float32Array(TR * 2 * 3), ca = new Float32Array(TR * 2 * 2);
+const TR = LITE ? 240 : 420, cg = new THREE.BufferGeometry(), cp = new Float32Array(TR * 2 * 3), ca = new Float32Array(TR * 2 * 2);
 cg.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cg.setAttribute('aA', new THREE.BufferAttribute(ca, 2));
 const comet = new THREE.Points(cg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPx: U.px },
   vertexShader: 'attribute vec2 aA;uniform float uPx;varying float vA;varying float vH;void main(){vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;vA=aA.x;vH=step(.2,aA.y);gl_PointSize=aA.y*uPx/-m.z;}',
@@ -119,10 +118,9 @@ function resize() {
 addEventListener('resize', resize);
 
 // ——— kamera ve mevsimler
-const camAt = (T, p, l) => {
-  const S = [[0, 0, 1.95, 17, 0, 2.1, 0], [3, 0, 1.95, 16.6, 0, 3.0, 0], [8.6, 0, 2.0, 14, 0, 3.1, 0], [12.4, .15, 1.62, 7.7, 0, 1.0, 2.4], [14.2, .15, 1.62, 7.7, 0, 1.05, 2.4], [16.4, .12, 2.0, 10.4, 0, 1.55, 2.2], [20.2, .05, 2.0, 10.4, 0, 1.55, 2.2], [24, -.4, 1.95, 10.2, 0, 1.6, 3], [28, .6, 1.9, 9.8, .15, 1.62, 3], [34, .6, 1.85, 9.9, .15, 1.62, 3], [40, 0, 2.05, 10.2, 0, 1.5, 3], [44.6, 0, 2.05, 10.2, 0, 1.5, 3], [49.5, 0, 2.1, 18.8, 0, 3.6, 0]];
-  const f = i => K(T, ...S.flatMap(s => [s[0], s[i]])); p.set(f(1), f(2), f(3)); l.set(f(4), f(5), f(6));
-};
+const SHOTS = [[0, 0, 1.95, 17, 0, 2.1, 0], [3, 0, 1.95, 16.6, 0, 3.0, 0], [8.6, 0, 2.0, 14, 0, 3.1, 0], [12.4, .15, 1.62, 7.7, 0, 1.0, 2.4], [14.2, .15, 1.62, 7.7, 0, 1.05, 2.4], [16.4, .12, 2.0, 10.4, 0, 1.55, 2.2], [20.2, .05, 2.0, 10.4, 0, 1.55, 2.2], [24, -.4, 1.95, 10.2, 0, 1.6, 3], [28, .6, 1.9, 9.8, .15, 1.62, 3], [34, .6, 1.85, 9.9, .15, 1.62, 3], [40, 0, 2.05, 10.2, 0, 1.5, 3], [44.6, 0, 2.05, 10.2, 0, 1.5, 3], [49.5, 0, 2.1, 18.8, 0, 3.6, 0]];
+const AX = [1, 2, 3, 4, 5, 6].map(i => SHOTS.flatMap(q => [q[0], q[i]]));
+const camAt = (T, p, l) => { p.set(K(T, ...AX[0]), K(T, ...AX[1]), K(T, ...AX[2])); l.set(K(T, ...AX[3]), K(T, ...AX[4]), K(T, ...AX[5])); };
 const cA = C(0), cB = C(0);
 const kc = (T, out, ...k) => { let i = 0; while (i + 2 < k.length && T > k[i + 2]) i += 2; cA.set(k[i + 1]); if (i + 2 < k.length) cA.lerp(cB.set(k[i + 3]), smooth(k[i], k[i + 2], T)); out.copy(cA); };
 const ptr = { x: 0, y: 0, sx: 0, sy: 0, on: 0, live: false };
@@ -151,7 +149,7 @@ puff.frustumCulled = false; scene.add(puff);
 function updatePuff(dt) {
   const P = U.ptr.value;
   const due = shake > 0 && (shake -= dt) <= 0;
-  if (due && Math.hypot(P.x, P.z - TZ) < treeR(P.y / TS) * TS + .4) { audio.fx('ding'); U.push.value.y -= .5; for (let i = 0; i < 130; i++) { const k = pi++ % PN, d = ps[k]; d.l = .7 + Math.random() * .3; d.v.set((Math.random() - .5) * 1.3, Math.random() * .5, Math.random() * .9); pp.set([P.x + (Math.random() - .5) * .9, P.y + (Math.random() - .5) * .5, P.z + Math.random() * .3], k * 3); } }
+  if (due && Math.hypot(P.x, P.z - TZ) < treeR(P.y / TS) * TS + .4) { U.push.value.y -= .5; for (let i = 0; i < 130; i++) { const k = pi++ % PN, d = ps[k]; d.l = .7 + Math.random() * .3; d.v.set((Math.random() - .5) * 1.3, Math.random() * .5, Math.random() * .9); pp.set([P.x + (Math.random() - .5) * .9, P.y + (Math.random() - .5) * .5, P.z + Math.random() * .3], k * 3); } }
   ps.forEach((d, i) => { if (d.l > 0) { d.l -= dt * .42; d.v.y -= dt * 1.5; d.v.multiplyScalar(1 - dt * 1.1); pp[i * 3] += d.v.x * dt; pp[i * 3 + 1] = Math.max(.02, pp[i * 3 + 1] + d.v.y * dt); pp[i * 3 + 2] += d.v.z * dt; } pa[i] = Math.max(0, d.l); });
   pg.attributes.position.needsUpdate = pg.attributes.aA.needsUpdate = true;
 }
@@ -169,7 +167,7 @@ function apply(T, dir) {
   kc(T, U.skyTop.value, 0, 0x020308, 3, 0x05070f, 9, 0x06060a, 21, 0x06060a, 24, 0x0d0a0c, 27.4, 0x070c14, 30.5, 0x0c0b12, 34, 0x130b0c, 38.5, 0x050509, 45.5, 0x050509, 50.5, 0x03060e); kc(T, U.skyHor.value, 0, 0x201d2a, 3, 0x1a1c30, 9, 0x3a281c, 21, 0x3a281c, 24, 0x55351f, 27.4, 0x1a2c2c, 30.5, 0x33261f, 34, 0x6a3719, 38.5, 0x38261b, 45.5, 0x38261b, 50.5, 0x14282e);
   scene.fog.color.copy(U.skyHor.value).multiplyScalar(.55);
   hemi.intensity = K(T, 0, .45, 2.4, .6, 9, .36, 21, .34, 27, .4, 38, .34, 48, .4);
-  const au = U.aurora.value = K(T, 46, 0, 51, 1); hemi.intensity += au * .28; hemi.color.setHex(0x8a9ad8).lerp(cB.setHex(0x58d8b0), au * .6); baseL.intensity = U.lit.value * 9; key.intensity = K(T, 9, 0, 12, 34, 20, 30, 23, 22, 27, 9, 37, 11, 40, 30, 46, 30, 50, 34);
+  const au = U.aurora.value = K(T, 46, 0, 51, 1); hemi.intensity += au * .28; hemi.color.setHex(0x8a9ad8).lerp(cB.setHex(0x58d8b0), au * .6); baseL.intensity = U.lit.value * 9; key.intensity = K(T, LITE ? 11.7 : 9, 0, LITE ? 13.2 : 12, 34, 20, 30, 23, 22, 27, 9, 37, 11, 40, 30, 46, 30, 50, 34);
   giftL.intensity = U.glow.value * 2.4 * (1 - .6 * smooth(46, 49, T)); hero.intensity = K(T, 21, 0, 22.4, 2.1, 25.6, 2.1, 27, 1.7, 29, 1.7, 30.2, 3, 32, 1.2, 37, .8, 40, .8, 44, .8, 48, .35);
   kc(T, hero.color, 21, 0xfff0de, 25.6, 0xfff0de, 27, 0x90a8ff, 28.8, 0x90a8ff, 30.2, 0xffa866, 33, 0xffc890); hero.position.set(K(T, 26, -3, 28, 3.5, 32, -4), 4, 6.5); hero.target.position.copy(HERO);
   camAt(T, cam.position, _c); const kA = Math.max(1, .8 / cam.aspect) ** .72; _a.copy(cam.position).sub(_c);
@@ -184,15 +182,15 @@ function apply(T, dir) {
 
 // ——— durum makinesi: her şey tek bir T saatinin fonksiyonu, bu yüzden geri sarma bedava
 yes.textContent = S.evet; no.textContent = S.hayir;
+// telefonda gölge her karede değil, sahne yerleştikçe bir kez hesaplanır
+const MARKS = [11.7, 12.6, 14.9, 21, 27, 33, 38, 44, 47.4];
 let shT = -1, noN = -1, fc = 0, T = 0, goal = 0, rew = null, noT = -1, last = 0, vhs = 0, idle = 9, slow = 0; const hov = [0, 0], hovT = [0, 0];
-const cues = [[.05, 'shimmer'], [4.4, 'whoosh'], [9.2, 'shimmer'], [13.7, 'whoosh'], [15.4, 'shimmer'], [20.3, 'whoosh'], [26.4, 'whoosh'], [32, 'whoosh'], [34.6, 'clink'], [37.6, 'whoosh'], ...[37.8, 38, 38.3, 38.5, 38.9, 39.2, 39.6].map(t => [t, 'pop']), [40.4, 'shimmer'], [49.8, 'shimmer']];
 const at = n => !rew && goal === STOP[n] && T >= STOP[n];
 const go = n => { goal = STOP[n]; };
-function rewind(say) { if (rew || T <= 0) return; rew = { from: T, t: 0, d: say ? 3.4 : 2.6 }; noT = say ? 0 : -1; if (say) noN++; audio.fx('rewind'); if (say) $('live').textContent = S.hayirCevaplari[noN % S.hayirCevaplari.length]; }
-hit.onclick = () => { if (at('flake')) { audio.unlock(); go('gift'); audio.fx('shimmer'); } else if (at('gift')) { go('ask'); $('live').textContent = S.soru.join(' '); } };
+function rewind(say) { if (rew || T <= 0) return; rew = { from: T, t: 0, d: say ? 3.4 : 2.6 }; noT = say ? 0 : -1; if (say) noN++; if (say) $('live').textContent = S.hayirCevaplari[noN % S.hayirCevaplari.length]; }
+hit.onclick = () => { if (at('flake')) { go('gift'); } else if (at('gift')) { go('ask'); $('live').textContent = S.soru.join(' '); } };
 yes.onclick = () => { if (at('ask')) { go('end'); $('live').textContent = `${S.final}. ${NOTE}`; } }; no.onclick = () => at('ask') && rewind(true);
 $('replay').onclick = () => rewind(false);
-$('mute').onclick = e => { const b = e.currentTarget, m = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', m); b.setAttribute('aria-label', m ? 'sesi aç' : 'sesi kapat'); audio.mute(m); };
 [yes, no].forEach((b, i) => { b.onpointerenter = b.onfocus = () => hovT[i] = 1; b.onpointerleave = b.onblur = () => hovT[i] = 0; });
 addEventListener('pointerleave', () => ptr.live = false); document.documentElement.addEventListener('mouseleave', () => ptr.live = false);
 hit.onpointerenter = () => U.hover.value = 1; hit.onpointerleave = () => U.hover.value = 0;
@@ -200,7 +198,6 @@ addEventListener('pointermove', e => { ptr.live = true; ptr.x = e.clientX / W * 
 addEventListener('pointerdown', e => { idle = 0; ptr.live = true; ptr.x = e.clientX / W * 2 - 1; ptr.y = e.clientY / H * 2 - 1; U.push.value.add(_c.set((Math.random() - .5) * .3, .12, -.3)); });
 addEventListener('pointerdown', e => { if (T > 9 && !rew && !e.target.closest?.('.pill,#ctrl,#hit.on')) shake = .22; });
 addEventListener('pointerup', e => { if (e.pointerType === 'touch') ptr.live = false; });
-document.addEventListener('visibilitychange', () => audio.sleep(document.hidden));
 
 function ui() {
   const f = at('flake') && noT < 0, g = at('gift'), a = at('ask'), on = f || g; ring.className = on ? (f ? 'on big' : 'on') : ''; hit.className = on ? 'on' : ''; hit.setAttribute('aria-label', f ? 'başla' : 'hediyeyi aç');
@@ -208,16 +205,16 @@ function ui() {
   for (const b of [yes, no]) { b.classList.toggle('on', a); b.disabled = !a; } ctrl.className = T > .5 && !rew && idle < 2.5 ? 'on' : '';
 }
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); U.time.value += dt; U.dt.value = dt; idle += dt; fc++; if (LITE ? (T !== shT && (T < 15 || T > 44 || shT > T) && fc % 8 === 0) || (T === goal && shT !== T) : fc % 3 === 0) { renderer.shadowMap.needsUpdate = true; shT = T; } updateTrail(dt); updatePuff(dt);
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); U.time.value += dt; U.dt.value = dt; idle += dt; fc++; if (LITE) { let m = 0; while (MARKS[m] <= T) m++; if (m !== shT) { shT = m; renderer.shadowMap.needsUpdate = true; } } else if (fc % 3 === 0) renderer.shadowMap.needsUpdate = true; updateTrail(dt); updatePuff(dt);
   ptr.sx += (ptr.x - ptr.sx) * dt * 3; ptr.sy += (ptr.y - ptr.sy) * dt * 3;
   if (rew) { rew.t += dt; const p = clamp(rew.t / rew.d); T = rew.from * (1 - (p * p * (3 - 2 * p))); if (p >= 1) { rew = null; T = goal = 0; } }
-  else if (T < goal) { const p = T; T = Math.min(goal, T + dt); for (const [t, n] of cues) if (t > p && t <= T) audio.fx(n); }
+  else if (T < goal) { T = Math.min(goal, T + dt); }
   if (noT >= 0) { noT += dt; if (noT > 5.6) noT = -1; }
   vhs += ((rew ? 1 : 0) - vhs) * Math.min(1, dt * 9); glassPass.uniforms.uV.value = vhs < .01 ? 0 : vhs; hov.forEach((h, i) => hov[i] += (hovT[i] - h) * Math.min(1, dt * 10)); glassPass.uniforms.uHv.value.set(...hov);
   // yavaş makinede çözünürlüğü kademeli düşür
   if (raw < .2 && U.time.value > 3) {
     slow = slow * .97 + (raw > (LITE ? .022 : .03) ? .03 : 0); fast = raw < .021 ? fast + raw : 0;
-    if (slow > .8 && scale > LOW) { scale = Math.max(LOW, scale - .25); slow = fast = 0; resize(); }
+    if (slow > .8 && scale > LOW && (!LITE || (T === goal && !rew))) { scale = Math.max(LOW, scale - .25); slow = fast = 0; resize(); }
     else if (fast > 4 && scale < TOP && ups < (LITE ? 0 : 4)) { scale = Math.min(TOP, scale + .25); ups++; fast = 0; resize(); }
   }
   render();
@@ -230,5 +227,9 @@ await Promise.all([document.fonts.load('italic 40px Instrument', 'sözleşme'), 
 // Isınma: her sahneyi bir kez küçükçe çiz; gölgelendiriciler ve dokular animasyon sırasında değil şimdi hazırlansın
 resize(); { const s = scale; scale = .25; resize();
   for (const t of [0, 1, 6, 9.6, 13, 17, 23, 27.5, 30, 33, 38.5, 43, 52]) { T = t; renderer.shadowMap.needsUpdate = true; apply(t, 1); composer.render(); await new Promise(r => setTimeout(r)); }
-  T = 0; scale = s; resize(); renderer.shadowMap.needsUpdate = true; }
-render(); document.body.className = 'up'; last = performance.now(); requestAnimationFrame(frame);
+  scale = s; resize();
+  // telefonda uygun çözünürlüğü film başlamadan seç
+  if (LITE) { const gl = renderer.getContext(), px = new Uint8Array(4), cost = () => { let b = 1e9; for (const t of [13.2, 13.2, 54, 54]) { const a = performance.now(); apply(t, 1); composer.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); b = Math.min(b, performance.now() - a); } return b; };
+    while (scale > LOW && cost() > 10) { scale = Math.max(LOW, scale - .2); resize(); await new Promise(r => setTimeout(r)); } }
+  T = 0; renderer.shadowMap.needsUpdate = true; }
+ink.warm(); render(); document.body.className = 'up'; last = performance.now(); requestAnimationFrame(frame);

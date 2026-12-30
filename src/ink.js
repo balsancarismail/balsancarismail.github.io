@@ -3,12 +3,6 @@ import { clamp, smooth, K, mix } from './util.js';
 const FONT = 'Instrument, Georgia, serif', ASK = S.soru;
 export const NOTE = S.not;
 const CAP = [[22.8, 25.7, S.kahve], [28, 31.2, S.dag], [33.4, 36.6, S.kadeh], [41.8, 44.8, S.buket]];
-/** Yılbaşına kalan süre; ocağın ilk haftasında karşılama */
-export function countdown(d = new Date()) {
-  if (d.getMonth() === 0 && d.getDate() < 8) return `hoş geldin ${d.getFullYear()}`;
-  const s = Math.max(0, Math.floor((new Date(d.getFullYear() + 1, 0, 1) - d) / 1000)), p = n => String(n).padStart(2, '0'), g = Math.floor(s / 86400);
-  return `yeni yıla ${g ? g + ' gün ' : ''}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
-}
 /** 2B katman: kalemle yazılan ışıklı metinler + cam şekillerin ekran yerleşimi */
 export function makeInk(cv) {
   const x = cv.getContext('2d'); let W = 1, H = 1, dpr = 1, dirty = true;
@@ -55,8 +49,7 @@ export function makeInk(cv) {
     if (noA > 0) line(S.hayirCevaplari[no % S.hayirCevaplari.length], W / 2, H * .912, L.nfs, noP, noA);
     for (const [a, b, t] of CAP) if (T > a && T < b) line(t, W / 2, H * .925, L.cfs, (T - a) / 1.3, 1 - smooth(b - .5, b, T));
     if (T > 47) line(S.final, W / 2, H * .115, L.efs, (T - 47) / 1.9);
-    if (T > 50) line(NOTE, W / 2, H * .895, L.tfs, (T - 50) / 1.3);
-    if (T > 51.4) line(countdown(), W / 2, H * .95, L.tfs * .56, 1, .8 * smooth(51.4, 52.6, T), 'rgb(255,226,186)');
+    if (T > 50) line(NOTE, W / 2, H * .915, L.tfs, (T - 50) / 1.3);
   }
   return { L, resize, pen, draw };
 }
